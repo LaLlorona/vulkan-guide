@@ -4,14 +4,33 @@
 #pragma once
 
 #include <vk_types.h>
-
+struct DeletionQueue
+{
+	std::deque<std::function<void()>> deletors;
+	
+	void push_functions(std::function<void()>&& function)
+	{
+		deletors.push_back(function);
+	}
+	void flush()
+	{
+		for (auto it = deletors.rbegin(); it != deletors.rend(); it++)
+		{
+			(*it)();
+		}
+		deletors.clear();
+	}
+};
 struct FrameData
 {
 	VkSemaphore _swapchainSemaphore, _renderSemaphore;
 	VkFence _renderFence;
 	VkCommandPool _commandPool;
 	VkCommandBuffer _mainCommandBuffer;
+	DeletionQueue _deletionQueue;
 };
+
+
 constexpr unsigned int FRAME_OVERLAP = 2;
 class VulkanEngine {
 public:
@@ -55,6 +74,12 @@ public:
 	
 	VkQueue _graphicsQueue;
 	uint32_t _graphicsQueueFamily;
+	
+	DeletionQueue _mainDeletionQueue;
+	VmaAllocator _allocator;
+	
+	AllocatedImage _drawImage;
+	VkExtent2D _drawExtent;
 	
 
 	
